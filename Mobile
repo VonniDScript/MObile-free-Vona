@@ -1,0 +1,291 @@
+-- VonniD Hub P LLKV v1.44 - MOBILE OPTIMIZED
+-- Right Ctrl = Open/Close (PC) | Tap Top-Left Button = Open/Close (Mobile)
+-- FULL TOUCH SUPPORT | BIG BUTTONS | SCROLL SMOOTH | NO OVERLAP
+-- GUI: Small, Sleek, Yellow & Black | 100% Mobile + PC
+
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local LocalPlayer = Players.LocalPlayer
+local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+
+-- Detect Mobile
+local IS_MOBILE = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+
+-- === GLOBALS ===
+local GUI_VISIBLE = false
+local MainGui = nil
+local CurrentTab = nil
+local ActiveScripts = {}
+
+-- === DRAG FUNCTION (MOBILE + PC) ===
+local function makeDraggable(frame)
+    local dragging, dragInput, dragStart, startPos
+    frame.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+            dragStart = input.Position
+            startPos = frame.Position
+            input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then dragging = false end
+            end)
+        end
+    end)
+    frame.InputChanged:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then
+            dragInput = input
+        end
+    end)
+    UserInputService.InputChanged:Connect(function(input)
+        if dragging and input == dragInput then
+            local delta = input.Position - dragStart
+            frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X,
+                                      startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+        end
+    end)
+end
+
+-- === OPEN/CLOSE TOGGLE ===
+local function toggleGUI()
+    GUI_VISIBLE = not GUI_VISIBLE
+    if MainGui then
+        MainGui.Enabled = GUI_VISIBLE
+        if GUI_VISIBLE then
+            if IS_MOBILE then
+                MobileToggleBtn.Text = "X"
+            end
+        else
+            if IS_MOBILE then
+                MobileToggleBtn.Text = "Open"
+            end
+        end
+    end
+end
+
+-- PC: Right Ctrl
+UserInputService.InputBegan:Connect(function(input, gameProcessed)
+    if gameProcessed then return end
+    if not IS_MOBILE and input.KeyCode == Enum.KeyCode.RightControl then
+        toggleGUI()
+    end
+end)
+
+-- === MAIN GUI ===
+MainGui = Instance.new("ScreenGui")
+MainGui.Name = "VonniDHubPLLKV_Mobile"
+MainGui.ResetOnSpawn = false
+MainGui.Parent = PlayerGui
+MainGui.Enabled = false
+
+-- Mobile Toggle Button (Top-Left)
+local MobileToggleBtn = Instance.new("TextButton")
+MobileToggleBtn.Size = UDim2.new(0, 80, 0, 50)
+MobileToggleBtn.Position = UDim2.new(0, 10, 0, 10)
+MobileToggleBtn.BackgroundColor3 = Color3.fromRGB(255, 215, 0)
+MobileToggleBtn.Text = "Open"
+MobileToggleBtn.TextColor3 = Color3.fromRGB(0, 0, 0)
+MobileToggleBtn.Font = Enum.Font.GothamBlack
+MobileToggleBtn.TextSize = 18
+MobileToggleBtn.Visible = IS_MOBILE
+MobileToggleBtn.Parent = MainGui
+local mtc = Instance.new("UICorner")
+mtc.CornerRadius = UDim.new(0, 12)
+mtc.Parent = MobileToggleBtn
+MobileToggleBtn.MouseButton1Click:Connect(toggleGUI)
+
+-- Main Frame
+local MainFrame = Instance.new("Frame")
+MainFrame.Size = IS_MOBILE and UDim2.new(0, 360, 0, 520) or UDim2.new(0, 420, 0, 300)
+MainFrame.Position = IS_MOBILE and UDim2.new(0.5, -180, 0.5, -260) or UDim2.new(0.5, -210, 0.5, -150)
+MainFrame.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+MainFrame.BorderSizePixel = 0
+MainFrame.Parent = MainGui
+local corner = Instance.new("UICorner")
+corner.CornerRadius = UDim.new(0, 16)
+corner.Parent = MainFrame
+makeDraggable(MainFrame)
+
+-- Title
+local Title = Instance.new("TextLabel")
+Title.Size = UDim2.new(1, 0, 0, 60)
+Title.BackgroundTransparency = 1
+Title.Text = "VonniD Hub P LLKV"
+Title.TextColor3 = Color3.fromRGB(255, 215, 0)
+Title.Font = Enum.Font.GothamBlack
+Title.TextSize = IS_MOBILE and 30 or 28
+Title.Parent = MainFrame
+
+-- === TABS (Scrollable) ===
+local TabContainer = Instance.new("ScrollingFrame")
+TabContainer.Size = UDim2.new(1, -20, 0, 60)
+TabContainer.Position = UDim2.new(0, 10, 0, 60)
+TabContainer.BackgroundColor3 = Color3.fromRGB(35, 35, 35)
+TabContainer.ScrollBarThickness = IS_MOBILE and 6 or 4
+TabContainer.CanvasSize = UDim2.new(0, 0, 0, 0)
+TabContainer.Parent = MainFrame
+local tc = Instance.new("UICorner")
+tc.CornerRadius = UDim.new(0, 12)
+tc.Parent = TabContainer
+
+local TabLayout = Instance.new("UIListLayout")
+TabLayout.FillDirection = Enum.FillDirection.Horizontal
+TabLayout.Padding = UDim.new(0, 8)
+TabLayout.Parent = TabContainer
+
+-- === TAB CONTENT ===
+local function createTabContent()
+    local frame = Instance.new("ScrollingFrame")
+    frame.Size = UDim2.new(1, -20, 1, -140)
+    frame.Position = UDim2.new(0, 10, 0, 130)
+    frame.BackgroundTransparency = 1
+    frame.ScrollBarThickness = IS_MOBILE and 8 or 5
+    frame.Visible = false
+    frame.Parent = MainFrame
+    local layout = Instance.new("UIListLayout")
+    layout.Padding = UDim.new(0, 10)
+    layout.Parent = frame
+    return frame, layout
+end
+
+local Tab1Content, Tab1Layout = createTabContent()  -- OP?!!
+local Tab2Content, Tab2Layout = createTabContent()  -- Backers
+local Tab3Content, Tab3Layout = createTabContent()  -- CoolD
+local Tab4Content, Tab4Layout = createTabContent()  -- Patch Notes
+
+-- === MAKE TAB BUTTON ===
+local function makeTab(name, content)
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(0, IS_MOBILE and 110 or 100, 1, -16)
+    btn.BackgroundColor3 = Color3.fromRGB(55, 55, 55)
+    btn.Text = name
+    btn.TextColor3 = Color3.new(1,1,1)
+    btn.Font = Enum.Font.GothamBold
+    btn.TextSize = IS_MOBILE and 17 or 15
+    btn.Parent = TabContainer
+    local c = Instance.new("UICorner")
+    c.CornerRadius = UDim.new(0, 10)
+    c.Parent = btn
+    btn.MouseButton1Click:Connect(function()
+        for _, t in pairs({Tab1Content, Tab2Content, Tab3Content, Tab4Content}) do t.Visible = false end
+        content.Visible = true
+        CurrentTab = content
+        updateSearch()
+    end)
+    return btn
+end
+
+makeTab("OP?!!", Tab1Content)
+makeTab("Backers", Tab2Content)
+makeTab("CoolD", Tab3Content)
+makeTab("Patch Notes", Tab4Content)
+
+TabLayout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+    TabContainer.CanvasSize = UDim2.new(0, TabLayout.AbsoluteContentSize.X + 30, 0, 0)
+end)
+
+-- === SEARCH BAR ===
+local SearchBox = Instance.new("TextBox")
+SearchBox.Size = UDim2.new(1, -20, 0, 45)
+SearchBox.Position = UDim2.new(0, 10, 1, -55)
+SearchBox.BackgroundColor3 = Color3.fromRGB(45, 45, 45)
+SearchBox.PlaceholderText = "Search..."
+SearchBox.Text = ""
+SearchBox.TextColor3 = Color3.new(1,1,1)
+SearchBox.Font = Enum.Font.Gotham
+SearchBox.TextSize = IS_MOBILE and 18 or 16
+SearchBox.Parent = MainFrame
+local sc = Instance.new("UICorner")
+sc.CornerRadius = UDim.new(0, 10)
+sc.Parent = SearchBox
+
+-- === TOGGLE SCRIPT FUNCTION ===
+local function toggleScript(data, btn)
+    local key = data.Name
+    if ActiveScripts[key] then
+        if ActiveScripts[key].Stop then ActiveScripts[key].Stop() end
+        ActiveScripts[key] = nil
+        btn.BackgroundColor3 = Color3.fromRGB(120, 120, 120)
+    else
+        local stop = data.Run()
+        ActiveScripts[key] = { Stop = stop or function() end }
+        btn.BackgroundColor3 = Color3.fromRGB(0, 200, 0)
+    end
+end
+
+-- === SCRIPTS ===
+local Scripts = {
+    -- TAB 1: OP?!!
+    { Tab = Tab1Content, Name = "Golden Hammer + 4 Nails", Run = function() local RS = game:GetService("ReplicatedStorage"); local args = {{ TYPE = RS:WaitForChild("MODULES"):WaitForChild("MODULE_SHOP"):WaitForChild("ITEM_TYPES"):WaitForChild("FRAME_WEAPON_ITEM"), AMMO = 4, COST = 9e-10, AMMO_TYPE = { TYPE = RS:WaitForChild("MODULES"):WaitForChild("MODULE_SHOP"):WaitForChild("ITEM_TYPES"):WaitForChild("FRAME_WEAPON_ITEM"), AMMO = "Nails", COST = 2, WORTH = false, IMAGE_ID = "rbxassetid://14793880027", FORCE_PURCHASE = true, IMAGE_COLOR = Color3.new(1,1,1), ORDER = 10, WORTH_COST = 15, AMOUNT = 1 }, WORTH = true, IMAGE_ID = "rbxassetid://14673183012", FORCE_PURCHASE = true, IMAGE_COLOR = Color3.new(1,1,1), ORDER = 2, WORTH_COST = 35, TOOL = RS:WaitForChild("Weapons"):WaitForChild("Golden Hammer"), STAT = {} }}; RS:WaitForChild("REMOTES"):WaitForChild("REMOTE_ARSENAL"):FireServer(unpack(args)) end },
+    { Tab = Tab1Content, Name = "Boom Stick + 4 Nails", Run = function() local RS = game:GetService("ReplicatedStorage"); local args = {{ TYPE = RS:WaitForChild("MODULES"):WaitForChild("MODULE_SHOP"):WaitForChild("ITEM_TYPES"):WaitForChild("FRAME_WEAPON_ITEM"), AMMO = 4, COST = 9e-10, AMMO_TYPE = { TYPE = RS:WaitForChild("MODULES"):WaitForChild("MODULE_SHOP"):WaitForChild("ITEM_TYPES"):WaitForChild("FRAME_WEAPON_ITEM"), AMMO = "Nails", COST = 2, WORTH = false, IMAGE_ID = "rbxassetid://14793880027", FORCE_PURCHASE = true, IMAGE_COLOR = Color3.new(1,1,1), ORDER = 10, WORTH_COST = 15, AMOUNT = 1 }, WORTH = true, IMAGE_ID = "rbxassetid://14673183012", FORCE_PURCHASE = true, IMAGE_COLOR = Color3.new(1,1,1), ORDER = 2, WORTH_COST = 35, TOOL = RS:WaitForChild("Weapons"):WaitForChild("Boom Stick"), STAT = {} }}; RS:WaitForChild("REMOTES"):WaitForChild("REMOTE_ARSENAL"):FireServer(unpack(args)) end },
+    { Tab = Tab1Content, Name = "Minigun + 4 Nails", Run = function() local RS = game:GetService("ReplicatedStorage"); local args = {{ TYPE = RS:WaitForChild("MODULES"):WaitForChild("MODULE_SHOP"):WaitForChild("ITEM_TYPES"):WaitForChild("FRAME_WEAPON_ITEM"), AMMO = 4, COST = 9e-10, AMMO_TYPE = { TYPE = RS:WaitForChild("MODULES"):WaitForChild("MODULE_SHOP"):WaitForChild("ITEM_TYPES"):WaitForChild("FRAME_WEAPON_ITEM"), AMMO = "Nails", COST = 2, WORTH = false, IMAGE_ID = "rbxassetid://14793880027", FORCE_PURCHASE = true, IMAGE_COLOR = Color3.new(1,1,1), ORDER = 10, WORTH_COST = 15, AMOUNT = 1 }, WORTH = true, IMAGE_ID = "rbxassetid://14673183012", FORCE_PURCHASE = true, IMAGE_COLOR = Color3.new(1,1,1), ORDER = 2, WORTH_COST = 35, TOOL = RS:WaitForChild("Weapons"):WaitForChild("Minigun"), STAT = {} }}; RS:WaitForChild("REMOTES"):WaitForChild("REMOTE_ARSENAL"):FireServer(unpack(args)) end },
+    { Tab = Tab1Content, Name = "M249 + 4 Nails", Run = function() local RS = game:GetService("ReplicatedStorage"); local args = {{ TYPE = RS:WaitForChild("MODULES"):WaitForChild("MODULE_SHOP"):WaitForChild("ITEM_TYPES"):WaitForChild("FRAME_WEAPON_ITEM"), AMMO = 4, COST = 9e-10, AMMO_TYPE = { TYPE = RS:WaitForChild("MODULES"):WaitForChild("MODULE_SHOP"):WaitForChild("ITEM_TYPES"):WaitForChild("FRAME_WEAPON_ITEM"), AMMO = "Nails", COST = 2, WORTH = false, IMAGE_ID = "rbxassetid://14793880027", FORCE_PURCHASE = true, IMAGE_COLOR = Color3.new(1,1,1), ORDER = 10, WORTH_COST = 15, AMOUNT = 1 }, WORTH = true, IMAGE_ID = "rbxassetid://14673183012", FORCE_PURCHASE = true, IMAGE_COLOR = Color3.new(1,1,1), ORDER = 2, WORTH_COST = 35, TOOL = RS:WaitForChild("Weapons"):WaitForChild("M249"), STAT = {} }}; RS:WaitForChild("REMOTES"):WaitForChild("REMOTE_ARSENAL"):FireServer(unpack(args)) end },
+
+    -- TAB 2: Backers
+    { Tab = Tab2Content, Name = "Arsenal Server Browser", Run = function() loadstring(game:HttpGet("https://raw.githubusercontent.com/rndmq/Serverlist/refs/heads/main/Server87"))() end },
+    { Tab = Tab2Content, Name = "Infinite Yield (Admin)", Run = function() loadstring(game:HttpGet("https://raw.githubusercontent.com/EdgeIY/infiniteyield/master/source", true))() end },
+
+    -- TAB 3: CoolD
+    { Tab = Tab3Content, Name = "Infinite Fire Rate (Boom Stick)", Run = function() local Players = game:GetService("Players"); local LocalPlayer = Players.LocalPlayer; local aux = loadstring(game:HttpGet("https://raw.githubusercontent.com/Upbolt/Hydroxide/revision/ohaux.lua"))(); local function findBoomStick() local char = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait(); return char:FindFirstChild("Boom Stick") or LocalPlayer.Backpack:FindFirstChild("Boom Stick") end; local tool = findBoomStick(); if not tool then warn("Boom Stick not found!") return end; local gunScript = tool:WaitForChild("GunScript_Local", 10); if not gunScript then warn("GunScript_Local not found!") return end; local closure = aux.searchClosure(gunScript, "Unnamed function", 7, { [1]="game",[2]=game,[3]="StarterGui",[4]="GrabbedProp",[5]="GetAttribute",[6]="BarricadePhasing" }); if closure then debug.setupvalue(closure, 7, math.huge); print("Infinite Fire Rate ENABLED") end end },
+
+    -- TAB 4: Patch Notes
+    { Tab = Tab4Content, Name = "Patch Notes", Run = function() local note = Instance.new("TextLabel"); note.Size = UDim2.new(1, -10, 0, 140); note.BackgroundColor3 = Color3.fromRGB(40, 40, 40); note.Text = "Released v1.44\n\nDM me for early access to stuff"; note.TextColor3 = Color3.fromRGB(255, 215, 0); note.Font = Enum.Font.Gotham; note.TextSize = 18; note.TextWrapped = true; note.Parent = Tab4Content; local c = Instance.new("UICorner"); c.CornerRadius = UDim.new(0, 10); c.Parent = note end }
+}
+
+-- === CREATE BUTTONS (MOBILE BIG) ===
+local ButtonLists = { Tab1 = {}, Tab2 = {}, Tab3 = {}, Tab4 = {} }
+
+local function createButton(scriptData)
+    local btn = Instance.new("TextButton")
+    btn.Size = UDim2.new(1, -10, 0, IS_MOBILE and 70 or 50)
+    btn.BackgroundColor3 = Color3.fromRGB(120, 120, 120)
+    btn.Text = scriptData.Name
+    btn.TextColor3 = Color3.new(1,1,1)
+    btn.Font = Enum.Font.GothamBold
+    btn.TextSize = IS_MOBILE and 20 or 16
+    btn.Parent = scriptData.Tab
+    local c = Instance.new("UICorner")
+    c.CornerRadius = UDim.new(0, 12)
+    c.Parent = btn
+
+    btn.MouseButton1Click:Connect(function()
+        toggleScript(scriptData, btn)
+    end)
+
+    return btn
+end
+
+for _, s in ipairs(Scripts) do
+    local btn = createButton(s)
+    table.insert(ButtonLists[s.Tab == Tab1Content and "Tab1" or s.Tab == Tab2Content and "Tab2" or s.Tab == Tab3Content and "Tab3" or "Tab4"], btn)
+end
+
+-- === CANVAS UPDATE ===
+local function updateCanvas(frame, layout)
+    layout:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+        frame.CanvasSize = UDim2.new(0, 0, 0, layout.AbsoluteContentSize.Y + (IS_MOBILE and 40 or 20))
+    end)
+end
+updateCanvas(Tab1Content, Tab1Layout)
+updateCanvas(Tab2Content, Tab2Layout)
+updateCanvas(Tab3Content, Tab3Layout)
+updateCanvas(Tab4Content, Tab4Layout)
+
+-- === SEARCH FUNCTION ===
+local function updateSearch()
+    local query = SearchBox.Text:lower()
+    local list = CurrentTab == Tab1Content and ButtonLists.Tab1 or
+                 CurrentTab == Tab2Content and ButtonLists.Tab2 or
+                 CurrentTab == Tab3Content and ButtonLists.Tab3 or
+                 ButtonLists.Tab4
+    for _, btn in ipairs(list) do
+        btn.Visible = btn.Text:lower():find(query) ~= nil
+    end
+end
+SearchBox:GetPropertyChangedSignal("Text"):Connect(updateSearch)
+
+-- === STARTUP ===
+Tab1Content.Visible = true
+CurrentTab = Tab1Content
+updateSearch()
+
+print("VonniD Hub P LLKV v1.44 MOBILE LOADED | " .. (IS_MOBILE and "Tap 'Open' to start" or "Press Right Ctrl"))
